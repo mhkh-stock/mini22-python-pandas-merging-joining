@@ -352,6 +352,22 @@ def main():
           str(dict(cat_rev)))
     check("t7: mapped revenue PKR 349,300",
           sum(cat_rev.values()) == 349300)
+    # data/README.md states the CLEAN-lines category split (line 53,
+    # the planted mouse line, is Electronics, so clean Electronics is
+    # 104,000 not the mapped 106,500) — pin it, don't just trust it.
+    cat_rev_clean = defaultdict(int)
+    for r in items:
+        if int(r["line_id"]) <= 52:
+            cat_rev_clean[prod_by_id[r["product_id"]][0]["category"]] \
+                += int(r["quantity"]) * int(r["unit_price_pkr"])
+    check("t7: clean-lines category revenues",
+          dict(cat_rev_clean) == {"Electronics": 104000,
+                                  "Furniture": 105600,
+                                  "Kitchen": 106000,
+                                  "Stationery": 31200},
+          str(dict(cat_rev_clean)))
+    check("data/README.md states clean Electronics PKR 104,000",
+          "104,000" in (ROOT / "data" / "README.md").read_text())
     for r in t7:
         if r["is_mapped"] == "True":
             check(f"t7 line {r['line_id']} category matches catalogue",
@@ -467,7 +483,12 @@ def main():
           "pandas" in (ROOT / "requirements.txt").read_text()
           and "matplotlib" in (ROOT / "requirements.txt").read_text())
     check(".gitignore exists", (ROOT / ".gitignore").exists())
+    check(".gitignore excludes *.db", "*.db" in (ROOT / ".gitignore").read_text())
     check("data/README.md exists", (ROOT / "data" / "README.md").exists())
+    # Floor: the suite must not silently shrink. This check runs last,
+    # so PASSED here counts every check above it (excluding itself).
+    check("suite: at least 500 checks ran", PASSED >= 500,
+          f"only {PASSED} checks ran")
 
     print(f"{PASSED} checks passed, {len(FAILED)} failed")
     if FAILED:
@@ -478,4 +499,13 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # A missing or unreadable input file is a FAILED check, not a
+    # traceback: report it cleanly and exit non-zero.
+    try:
+        main()
+    except (OSError, csv.Error, json.JSONDecodeError) as exc:
+        print(f"CHECKS ABORTED: {type(exc).__name__}: {exc}")
+        print("0 checks passed, 1 failed")
+        print("FAILURES:")
+        print(f" - inputs unreadable :: {exc}")
+        sys.exit(1)
