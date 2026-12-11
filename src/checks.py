@@ -487,6 +487,15 @@ def main():
     check("data/README.md exists", (ROOT / "data" / "README.md").exists())
     # Floor: the suite must not silently shrink. This check runs last,
     # so PASSED here counts every check above it (excluding itself).
+    # regression: every monthly file on disk is stacked (a new
+    # month's file must not be silently ignored)
+    _monthly_files = sorted((ROOT / "data" / "raw" / "monthly").glob(
+        "orders_*_SAMPLE.csv"))
+    _t6 = list(csv.DictReader(open(OUT / "technique_06_concat_monthly.csv")))
+    check("concat covers every monthly file present",
+          {r["source_file"] for r in _t6} ==
+          {p.name[len("orders_"):-len("_SAMPLE.csv")]
+           for p in _monthly_files})
     check("suite: at least 500 checks ran", PASSED >= 500,
           f"only {PASSED} checks ran")
 

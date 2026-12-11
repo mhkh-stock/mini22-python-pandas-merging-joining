@@ -169,10 +169,11 @@ def main():
 
     # ---------- 6. concat monthly files + duplicate handling ---------
     frames = []
-    for month in ["2026-01", "2026-02", "2026-03",
-                  "2026-04", "2026-05", "2026-06"]:
-        f = pd.read_csv(RAW / "monthly" / f"orders_{month}_SAMPLE.csv",
-                        dtype={"product_id": str})
+    # Every monthly file present, in month order — a new month's file
+    # is picked up instead of being silently ignored.
+    for path in sorted((RAW / "monthly").glob("orders_*_SAMPLE.csv")):
+        month = path.name[len("orders_"):-len("_SAMPLE.csv")]
+        f = pd.read_csv(path, dtype={"product_id": str})
         f["source_file"] = month
         frames.append(f)
     stacked = pd.concat(frames, ignore_index=True)
@@ -348,6 +349,7 @@ def main():
 
 def _write_findings(s):
     cats = s["t7_revenue_by_category_pkr"]
+    top2 = sorted(cats.items(), key=lambda kv: -kv[1])[:2]
     cat_lines = "\n".join(
         f"- **{k}: PKR {v:,}**" for k, v in
         sorted(cats.items(), key=lambda kv: -kv[1]))
@@ -415,8 +417,8 @@ each planted row is listed in `data/README.md`.
 {cat_lines}
 
 Total mapped revenue: **PKR {s["t7_mapped_revenue_pkr"]:,}**.
-Electronics edges Kitchen by
-PKR {cats["Electronics"] - cats["Kitchen"]:,} on the mapped lines;
+{top2[0][0]} edges {top2[1][0]} by
+PKR {top2[0][1] - top2[1][1]:,} on the mapped lines;
 the gap is real but tiny — no category dominates this shop.
 
 ## What the 10 techniques show
