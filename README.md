@@ -79,7 +79,7 @@ whose multi-source ingest is joins all the way down.
 | As-of revenue (T8) | PKR 346,700 vs PKR 346,800 at sale |
 | Self-join (T9) | 4 of 6 employees have a manager |
 | Cross-join guard (T10) | 55 × 9 = 495 combos > 200 cap — blocked, never materialised |
-| Checks | see `python3 src/checks.py` |
+| Checks | 519 passing (`python3 src/checks.py`) |
 
 ## The 10 techniques
 
@@ -137,7 +137,7 @@ whose multi-source ingest is joins all the way down.
 | merge_asof exact / differ / total diff | 41 / 11 / PKR -100 |
 | Self-join matched managers | 4 of 6 |
 | Cross-join guard | 495 > 200, blocked |
-| Checks | see `python3 src/checks.py` |
+| Checks | 519 passing (`python3 src/checks.py`) |
 
 Verification: `python3 src/checks.py` — every headline number is
 recomputed from the raw CSVs with the standard library only (no
